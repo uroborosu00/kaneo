@@ -4,6 +4,7 @@ import "./instrument";
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { createNodeWebSocket } from "@hono/node-ws";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import * as Sentry from "@sentry/node";
@@ -387,6 +388,31 @@ export function createApp() {
 
   app.route("/api", api);
 
+  if (process.env.KANEO_SERVE_WEB === "true") {
+    const root = fileURLToPath(new URL("../../web/dist/", import.meta.url));
+    const serveIndex = serveStatic({ root, path: "index.html" });
+
+    app.get(
+      "*",
+      async (c, next) => {
+        if (
+          /^\/(?:api|\.well-known)(?:\/|$)/.test(c.req.path) ||
+          c.req.path.endsWith(".map")
+        ) {
+          return c.notFound();
+        }
+        await next();
+      },
+      serveStatic({ root }),
+      (c, next) => {
+        if (c.req.header("accept")?.includes("text/html")) {
+          return serveIndex(c, next);
+        }
+        return c.notFound();
+      },
+    );
+  }
+
   return {
     app,
     api,
@@ -516,7 +542,7 @@ const isMainModule =
   import.meta.url === pathToFileURL(entrypoint).href;
 
 if (isMainModule) {
-  void startServer(injectWebSocket);
+  void startServer(injectWebSocket, Number(process.env.PORT || 1337));
 }
 
 type ClientRoutes = Omit<
