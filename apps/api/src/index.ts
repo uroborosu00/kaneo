@@ -535,15 +535,18 @@ export async function startServer(
 
 const { app, injectWebSocket } = createApp();
 
-// PM2 imports the entry file instead of launching it as the Node.js main module.
-const entrypoint = process.env.pm_exec_path || process.argv[1];
+export function startKaneo() {
+  return startServer(injectWebSocket, Number(process.env.PORT || 1337));
+}
+
+const entrypoint = process.argv[1];
 const isMainModule =
   entrypoint !== undefined &&
   entrypoint !== "" &&
   import.meta.url === pathToFileURL(entrypoint).href;
 
 if (isMainModule) {
-  void startServer(injectWebSocket, Number(process.env.PORT || 1337));
+  void startKaneo();
 }
 
 type ClientRoutes = Omit<
