@@ -535,7 +535,8 @@ export async function startServer(
 
 const { app, injectWebSocket } = createApp();
 
-const entrypoint = process.argv[1];
+// PM2 imports the entry file instead of launching it as the Node.js main module.
+const entrypoint = process.env.pm_exec_path || process.argv[1];
 const isMainModule =
   entrypoint !== undefined &&
   entrypoint !== "" &&
