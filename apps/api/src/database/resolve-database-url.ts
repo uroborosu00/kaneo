@@ -3,7 +3,11 @@ import { resolveDatabasePoolMax } from "./pool-config";
 
 const LOCAL_FALLBACK_CONNECTION_STRING = "postgresql://localhost:5432/kaneo";
 
-type DatabaseConfigSource = "DATABASE_URL" | "POSTGRES_ENV" | "LOCAL_FALLBACK";
+type DatabaseConfigSource =
+  | "DATABASE_URL"
+  | "POSTGRES_ENV"
+  | "PG_ENV"
+  | "LOCAL_FALLBACK";
 
 export type ResolvedDatabaseConfig = {
   connectionString: string;
@@ -76,6 +80,14 @@ export function resolveDatabaseConfig(): ResolvedDatabaseConfig {
     return toResolvedConfig(
       `postgresql://${encodeURIComponent(username)}:${password}@${host}:${port}/${database}`,
       "POSTGRES_ENV",
+    );
+  }
+
+  const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
+  if (PGHOST && PGUSER && PGPASSWORD && PGDATABASE) {
+    return toResolvedConfig(
+      `postgresql://${encodeURIComponent(PGUSER)}:${encodeURIComponent(PGPASSWORD)}@${PGHOST}:${PGPORT || "5432"}/${encodeURIComponent(PGDATABASE)}`,
+      "PG_ENV",
     );
   }
 
