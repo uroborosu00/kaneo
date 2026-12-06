@@ -253,6 +253,24 @@ describe("S3 helpers", () => {
     ).toBe(true);
   });
 
+  it("can build extensionless keys for proxies that rewrite HEAD requests", () => {
+    const key = buildObjectKey(
+      {
+        workspaceId: "workspace",
+        projectId: "project",
+        taskId: "task",
+        surface: "description",
+        filename: "Screenshot.Final.PNG",
+        contentType: "image/png",
+      },
+      false,
+    );
+
+    expect(key.split("/").at(-1)).toMatch(
+      /^screenshot-final-[0-9]+-[a-z0-9]+$/,
+    );
+  });
+
   it("assertTaskImageKeyMatchesContext rejects traversal past the prefix", () => {
     process.env.S3_ENDPOINT = "https://storage.example.test";
     process.env.S3_BUCKET = "kaneo";

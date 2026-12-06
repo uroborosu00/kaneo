@@ -274,14 +274,18 @@ export function buildObjectKeyPrefix(
   ].join("/");
 }
 
-export function buildObjectKey(context: TaskImageUploadContext) {
-  const extension = getFileExtension(context.filename);
+export function buildObjectKey(
+  context: TaskImageUploadContext,
+  includeExtension = true,
+) {
+  const extension = includeExtension ? getFileExtension(context.filename) : "";
   const objectKeyPrefix = buildObjectKeyPrefix(context);
   const timestamp = Date.now();
   const randomId = createId();
 
+  const stem = context.filename.replace(/\.[^/.]+$/, "") || "image";
   const baseName = sanitizePathSegment(
-    context.filename.replace(/\.[^/.]+$/, "") || "image",
+    includeExtension ? stem : stem.replaceAll(".", "-"),
   ).slice(0, 64);
 
   const fileName = extension
@@ -377,7 +381,11 @@ export async function createTaskImageUploadUrl(
   validateTaskAssetUploadInput(context.contentType, context.size);
   const config = getStorageConfig();
   const client = getClient(config);
-  const rawKey = buildObjectKey(context);
+  // Some CDN proxies rewrite HEAD to GET for cacheable file extensions.
+  const rawKey = buildObjectKey(
+    context,
+    !parseBoolean(process.env.S3_EXTENSIONLESS_KEYS, false),
+  );
   const key = applyKeyPrefix(config.keyPrefix, rawKey);
 
   const command = new PutObjectCommand({
