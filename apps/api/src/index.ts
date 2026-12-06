@@ -44,6 +44,7 @@ import { initializeScheduler, shutdownScheduler } from "./scheduler";
 import { apiKeyRejection } from "./utils/api-key-rejection";
 import { applyApiKeyHeaders } from "./utils/apply-api-key-headers";
 import { clientIpMiddleware } from "./utils/client-ip";
+import { cloudflareAccess } from "./utils/cloudflare-access";
 import { runCustomOAuthCallback } from "./utils/custom-oauth-sign-in";
 import { migrateApiKeyReferenceId } from "./utils/migrate-apikey-reference-id";
 import { migrateNotificationPreferencesSchema } from "./utils/migrate-notification-preferences-schema";
@@ -65,6 +66,8 @@ import { registerWebSocketRoutes } from "./ws/routes";
 
 export function createApp() {
   const app = new Hono<AppEnvironment>();
+  const access = cloudflareAccess();
+  if (access) app.use("*", access);
   app.use("*", clientIpMiddleware());
 
   app.onError((err) => {
